@@ -1,0 +1,25 @@
+# Optional local stack with Docker (alternative to `pnpm db:dev`).
+#   docker compose -f docker-compose.dev.yml up -d
+#   MONGODB_URI=mongodb://dccode_app:dev-app-password@127.0.0.1:27017/dccode?authSource=dccode
+name: dccode-dev
+
+services:
+  mongodb:
+    image: mongo:8.0
+    command: ["mongod", "--auth", "--bind_ip_all"]
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: dev-root-password
+      MONGO_INITDB_DATABASE: dccode
+      MONGO_APP_USERNAME: dccode_app
+      MONGO_APP_PASSWORD: dev-app-password
+      MONGO_BACKUP_USERNAME: dccode_backup
+      MONGO_BACKUP_PASSWORD: dev-backup-password
+    ports:
+      - "127.0.0.1:27017:27017" # bound to localhost only, development use
+    volumes:
+      - dev-mongo:/data/db
+      - ./deploy/mongo/init:/docker-entrypoint-initdb.d:ro
+
+volumes:
+  dev-mongo: {}

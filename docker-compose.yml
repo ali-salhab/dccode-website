@@ -1,0 +1,97 @@
+# ---------------------------------------------------------------------------
+# DC CODE — production stack for a single Hetzner VPS
+#
+#   app      Next.js (website + CMS + API), non-root, image from GHCR
+#   mongodb  MongoDB Community, private network only (port 27017 never published)
+#   nginx    TLS termination, serves /uploads directly from the volume (read-only)
+#   certbot  Let's Encrypt renewals (webroot)
+#
+# Persistent data lives on the host under ${DATA_ROOT:-/srv/dccode}:
+#   mongo/  uploads/  backups/  certbot/
+#
+# Configuration: .env (compose variables, MongoDB credentials) and app.env
+# (application settings). See deploy/compose.env.example and deploy/app.env.example.
+# ---------------------------------------------------------------------------
+name: dccode
+
+services:
+  mongodb:
+    image: mongo:8.0
+    restart: unless-stopped
+    command: ["mongod", "--auth", "--bind_ip_all", "--wiredTigerCacheSizeGB", "${MONGO_CACHE_GB:-0.5}"]
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:?set MONGO_ROOT_USERNAME in .env}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?set MONGO_ROOT_PASSWORD in .env}
+      MONGO_INITDB_DATABASE: ${MONGO_DB:-dccode}
+      MONGO_APP_USERNAME: ${MONGO_APP_USERNAME:-dccode_app}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:?set MONGO_APP_PASSWORD in .env}
+      MONGO_BACKUP_USERNAME: ${MONGO_BACKUP_USERNAME:-dccode_backup}
+      MONGO_BACKUP_PASSWORD: ${MONGO_BACKUP_PASSWORD:?set MONGO_BACKUP_PASSWORD in .env}
+    volumes:
+      - ${DATA_ROOT:-/srv/dccode}/mongo/data:/data/db
+      - ${DATA_ROOT:-/srv/dccode}/mongo/configdb:/data/configdb
+      - ./deploy/mongo/init:/docker-entrypoint-initdb.d:ro
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    logging: &logging
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+
+  app:
+    image: ${APP_IMAGE:?set APP_IMAGE in .env, e.g. ghcr.io/owner/repo}:${APP_TAG:-latest}
+    restart: unless-stopped
+    # Only application settings: the MongoDB root/backup credentials in .env are not passed in.
+    env_file: app.env
+    environment:
+      NODE_ENV: production
+      UPLOAD_DIR: /app/uploads
+      UPLOAD_PUBLIC_PATH: /uploads
+      TRUST_PROXY: "true"
+      COOKIE_SECURE: "true"
+    volumes:
+      - ${DATA_ROOT:-/srv/dccode}/uploads:/app/uploads
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    networks: [backend, frontend]
+    logging: *logging
+
+  nginx:
+    image: nginx:1.28-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:-dccodee.com}
+    # Reload every 6 hours so renewed certificates are picked up.
+    command: ["/bin/sh", "-c", "(while :; do sleep 6h; nginx -s reload; done) & exec /docker-entrypoint.sh nginx -g 'daemon off;'"]
+    volumes:
+      - ./deploy/nginx/templates:/etc/nginx/templates:ro
+      - ./deploy/nginx/snippets:/etc/nginx/snippets:ro
+      - ${DATA_ROOT:-/srv/dccode}/uploads:/srv/uploads:ro
+      - ${DATA_ROOT:-/srv/dccode}/certbot/www:/var/www/certbot:ro
+      - ${DATA_ROOT:-/srv/dccode}/certbot/conf:/etc/letsencrypt:ro
+    depends_on: [app]
+    networks: [frontend]
+    logging: *logging
+
+  certbot:
+    image: certbot/certbot:latest
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "-c", "trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot --quiet; sleep 12h & wait $${!}; done"]
+    volumes:
+      - ${DATA_ROOT:-/srv/dccode}/certbot/www:/var/www/certbot
+      - ${DATA_ROOT:-/srv/dccode}/certbot/conf:/etc/letsencrypt
+    logging: *logging
+
+networks:
+  # No internet access and no published ports: only the app can reach MongoDB.
+  backend:
+    internal: true
+  frontend: {}
