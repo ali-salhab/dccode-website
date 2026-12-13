@@ -86,7 +86,8 @@ server {
         types { image/webp webp; image/avif avif; }
         default_type application/octet-stream;
         expires 1y;
-        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        # No "always": a missing file (404) must not be cached for a year.
+        add_header Cache-Control "public, max-age=31536000, immutable";
         add_header X-Content-Type-Options "nosniff" always;
         add_header Content-Security-Policy "default-src 'none'; sandbox" always;
         add_header Strict-Transport-Security "max-age=63072000; includeSubDomains" always;
@@ -102,7 +103,7 @@ server {
         proxy_pass http://dccode_app;
         include /etc/nginx/snippets/proxy.conf;
         expires 1y;
-        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        add_header Cache-Control "public, max-age=31536000, immutable";
         access_log off;
     }
 

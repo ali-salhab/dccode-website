@@ -14,7 +14,7 @@ export function absoluteUrl(path: string): string {
 
 /** Social preview image URL: a 1200×630 JPEG crop of a media item, or the generated brand card. */
 export function ogImageUrl(media: MediaDTO | null | undefined, locale: Locale): string {
-  if (media) return absoluteUrl(`/api/og?media=${media.id}&v=${encodeURIComponent(media.url.slice(-12))}`);
+  if (media) return absoluteUrl(`/api/og?media=${media.id}&v=${encodeURIComponent(media.url.split("?")[0]!.slice(-12))}`);
   return absoluteUrl(`/api/og?locale=${locale}`);
 }
 

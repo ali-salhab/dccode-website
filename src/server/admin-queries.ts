@@ -27,6 +27,7 @@ import {
   type Lean,
 } from "@/lib/db/models";
 import { PAGE_SIZE, type ContentStatus, type PageKey, type SectionKey } from "@/lib/constants";
+import { mediaUrl } from "@/lib/media/url";
 import { DEFAULT_SETTINGS } from "@/lib/content/defaults";
 import { iso, toMediaAdminDTO } from "@/lib/content/dto";
 import { escapeRegex, type ListQuery } from "@/lib/validation/common";
@@ -74,7 +75,7 @@ async function thumbs(ids: (Types.ObjectId | null | undefined)[]): Promise<Map<s
   return new Map(
     docs.map((d) => [
       String(d._id),
-      d.variants.filter((v) => v.format === "webp").sort((a, b) => a.width - b.width)[0]?.url ?? d.url,
+      mediaUrl(d.variants.filter((v) => v.format === "webp").sort((a, b) => a.width - b.width)[0]?.url ?? d.url),
     ]),
   );
 }

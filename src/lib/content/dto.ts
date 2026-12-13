@@ -4,6 +4,7 @@ import { connectDB } from "@/lib/db/connect";
 import { Media, type IMedia, type Lean, collectMediaIds } from "@/lib/db/models";
 import type { LocalizedRich, LocalizedText, MediaAdminDTO, MediaDTO, RichContentDTO, SeoDTO } from "@/lib/types";
 import type { RichDoc } from "@/lib/richtext/schema";
+import { mediaUrl } from "@/lib/media/url";
 
 type Id = Types.ObjectId | string | null | undefined;
 
@@ -24,20 +25,21 @@ export function iso(d: Date | string | null | undefined): string | null {
 export function toMediaDTO(m: Lean<IMedia>): MediaDTO {
   return {
     id: String(m._id),
-    url: m.url,
+    url: mediaUrl(m.url),
     width: m.width,
     height: m.height,
     alt: lt(m.alt),
     placeholder: m.placeholder ?? "",
     variants: (m.variants ?? [])
-      .map((v) => ({ format: v.format, width: v.width, url: v.url }))
+      .map((v) => ({ format: v.format, width: v.width, url: mediaUrl(v.url) }))
       .sort((a, b) => a.width - b.width),
   };
 }
 
 export function toMediaAdminDTO(m: Lean<IMedia>): MediaAdminDTO {
-  const thumb =
-    (m.variants ?? []).filter((v) => v.format === "webp").sort((a, b) => a.width - b.width)[0]?.url ?? m.url;
+  const thumb = mediaUrl(
+    (m.variants ?? []).filter((v) => v.format === "webp").sort((a, b) => a.width - b.width)[0]?.url ?? m.url,
+  );
   return {
     ...toMediaDTO(m),
     originalName: m.originalName,
