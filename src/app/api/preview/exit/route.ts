@@ -10,7 +10,9 @@ export async function GET(request: Request) {
   if (referer) {
     try {
       const ref = new URL(referer);
-      if (ref.host === new URL(request.url).host) target = ref.pathname;
+      // Compare with the public host Nginx forwards; request.url holds the container address.
+      const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+      if (host && ref.host === host) target = ref.pathname;
     } catch {
       /* ignore malformed referer */
     }

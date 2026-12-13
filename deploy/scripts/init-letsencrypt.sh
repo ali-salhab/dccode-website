@@ -26,7 +26,24 @@ if [ ! -f "$LIVE/fullchain.pem" ]; then
 fi
 
 echo "==> Starting nginx"
-docker compose up -d nginx
+# Recreate it: a container stuck in a restart loop (no certificate yet) may
+# otherwise only retry after a long back-off.
+docker compose up -d --no-deps --force-recreate nginx
+
+# The temporary certificate must stay until nginx has loaded it; the pid file
+# is written only after the configuration (and certificates) are read.
+echo "==> Waiting for nginx"
+for i in $(seq 1 30); do
+  if docker compose exec -T nginx sh -c 'test -s /run/nginx.pid || test -s /var/run/nginx.pid' 2>/dev/null; then
+    break
+  fi
+  if [ "$i" = "30" ]; then
+    echo "nginx did not start; recent logs:" >&2
+    docker compose logs --tail=50 nginx >&2
+    exit 1
+  fi
+  sleep 1
+done
 
 echo "==> Removing the temporary certificate"
 rm -rf "$CONF/live/$DOMAIN" "$CONF/archive/$DOMAIN" "$CONF/renewal/$DOMAIN.conf"
@@ -40,5 +57,5 @@ docker compose run --rm --entrypoint certbot certbot certonly --webroot -w /var/
   -d "$DOMAIN" -d "www.$DOMAIN"
 
 echo "==> Reloading nginx"
-docker compose exec nginx nginx -s reload
+docker compose exec -T nginx nginx -s reload
 echo "HTTPS is ready for https://$DOMAIN"
