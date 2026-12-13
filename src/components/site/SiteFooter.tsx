@@ -7,6 +7,7 @@ import { tl } from "@/lib/i18n-utils";
 import { isExternalHref } from "@/lib/href";
 import { Logo } from "./Logo";
 import { SocialLinks } from "./SocialIcons";
+import { DeveloperCredit } from "./DeveloperCredit";
 
 function FooterLink({ href, children, newTab }: { href: string; children: React.ReactNode; newTab?: boolean }) {
   const cls = "group inline-flex items-center gap-2 text-white/65 transition-colors hover:text-gold";
@@ -142,7 +143,7 @@ export async function SiteFooter({ locale }: { locale: Locale }) {
           <p>
             © {year} {company}. {tl(settings.copyright, locale) || t("rights")}
           </p>
-          <ul className="flex items-center gap-6">
+          <ul className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
             <li>
               <Link href="/privacy" className="hover:text-gold">
                 {t("privacy")}
@@ -158,6 +159,9 @@ export async function SiteFooter({ locale }: { locale: Locale }) {
                 <ArrowUp className="size-3.5" aria-hidden="true" />
                 {t("backToTop")}
               </a>
+            </li>
+            <li>
+              <DeveloperCredit />
             </li>
           </ul>
         </div>

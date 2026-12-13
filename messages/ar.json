@@ -135,7 +135,14 @@
       "privacy": "سياسة الخصوصية",
       "terms": "الشروط والأحكام",
       "rights": "جميع الحقوق محفوظة",
-      "backToTop": "إلى الأعلى"
+      "backToTop": "إلى الأعلى",
+      "developerButton": "",
+      "developerTitle": "تصميم وتطوير الموقع",
+      "developerIntro": "للتواصل مع مطوّر الموقع",
+      "developerWebsite": "الموقع",
+      "developerPhone": "الهاتف",
+      "developerEmail": "البريد",
+      "developerClose": "إغلاق"
     },
     "lightbox": {
       "label": "عارض الصور",
