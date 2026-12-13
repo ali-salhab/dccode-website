@@ -78,22 +78,22 @@ server {
 
     # Uploaded media: served straight from the (read-only) volume. Only the
     # image formats produced by the processing pipeline are ever exposed.
-    location /uploads/ {
-        alias /srv/uploads/;
-        autoindex off;
+    # Regex location + alias capture (do not combine alias with try_files:
+    # nginx then looks for /srv/uploads//uploads/... and every image 404s).
+    location ~* ^/uploads/(.+\.(?:webp|avif))$ {
+        alias /srv/uploads/$1;
         limit_except GET HEAD { deny all; }
+        types { image/webp webp; image/avif avif; }
+        default_type application/octet-stream;
+        expires 1y;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Content-Security-Policy "default-src 'none'; sandbox" always;
+        add_header Strict-Transport-Security "max-age=63072000; includeSubDomains" always;
+        access_log off;
+    }
 
-        location ~* \.(webp|avif)$ {
-            try_files $uri =404;
-            types { image/webp webp; image/avif avif; }
-            default_type application/octet-stream;
-            expires 1y;
-            add_header Cache-Control "public, max-age=31536000, immutable" always;
-            add_header X-Content-Type-Options "nosniff" always;
-            add_header Content-Security-Policy "default-src 'none'; sandbox" always;
-            add_header Strict-Transport-Security "max-age=63072000; includeSubDomains" always;
-            access_log off;
-        }
+    location /uploads/ {
         return 404;
     }
 

@@ -40,6 +40,15 @@ for i in $(seq 1 30); do
   sleep 5
 done
 
+# "up -d" does not recreate an unchanged nginx container, so re-render the
+# templates and reload; a broken configuration is rejected by "nginx -t".
+echo "==> Reloading nginx configuration"
+if docker compose exec -T nginx sh -c '/docker-entrypoint.d/20-envsubst-on-templates.sh >/dev/null && nginx -t -q && nginx -s reload'; then
+  echo "nginx reloaded"
+else
+  echo "WARNING: nginx was not reloaded (not running yet, or invalid configuration)" >&2
+fi
+
 echo "==> Cleaning up old images"
 docker image prune -f >/dev/null
 echo "Deployed ${APP_TAG:-current tag}"

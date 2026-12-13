@@ -55,9 +55,10 @@ chown -R "$DEPLOY_USER:$DEPLOY_USER" "/home/$DEPLOY_USER/.ssh"
 
 echo "==> Persistent data directories under $DATA_ROOT"
 mkdir -p "$DATA_ROOT"/{app,mongo/data,mongo/configdb,uploads,backups,certbot/www,certbot/conf}
-# The app container runs as uid/gid 1001 and must be able to write uploads.
+# The app container runs as uid/gid 1001 and must be able to write uploads;
+# Nginx (uid 101) must be able to read them (they are public images anyway).
 chown -R 1001:1001 "$DATA_ROOT/uploads"
-chmod 750 "$DATA_ROOT/uploads"
+chmod 755 "$DATA_ROOT/uploads"
 chmod 700 "$DATA_ROOT/backups"
 chown -R "$DEPLOY_USER:$DEPLOY_USER" "$DATA_ROOT/app"
 
